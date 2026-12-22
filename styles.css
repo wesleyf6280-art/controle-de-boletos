@@ -18,6 +18,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .filters button.on{background:#7c3aed;color:#fff}
 .sale h3{margin:0}.inst{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #f3f0ff;padding:10px 0}
 .inst small{color:#6b7280;display:block;margin:3px 0}.late{color:#dc2626;font-weight:700}.paid{color:#059669;font-weight:700}
+.inst.due-soon{background:#fef2f2;border-radius:12px;padding-left:8px;padding-right:8px}
+.inst.highlight{outline:3px solid #16a34a;outline-offset:2px;background:#f0fdf4;border-radius:12px;padding-left:8px;padding-right:8px;animation:pulse-highlight 1.2s ease-in-out 3}
+@keyframes pulse-highlight{50%{outline-color:#86efac}}
+.inst-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;align-items:stretch}
+.inst-actions .primary{margin-top:0}
+.whats{display:inline-block;text-align:center;text-decoration:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:650;background:#dcfce7;color:#15803d;border:1px solid #86efac}
+.whats.urgent{background:#16a34a;color:#fff;border-color:#16a34a}
+button.whats{font-family:inherit}
 .preview{background:#f5f3ff;border-radius:12px;padding:10px;margin-top:12px;font-size:14px;line-height:1.45}
 .empty{text-align:center;color:#6b7280;padding:28px}.install{border:2px dashed #c4b5fd}
 #syncStatus{font-weight:650;color:#4c1d95}

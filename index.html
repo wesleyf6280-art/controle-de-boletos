@@ -57,6 +57,9 @@
 <form id="form">
   <h2>Nova venda</h2>
   <label for="client">Cliente</label><input id="client" required maxlength="160" placeholder="Nome do cliente">
+  <label for="whatsapp">WhatsApp do cliente</label>
+  <input id="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(11) 98765-4321">
+  <p class="sub">Opcional. Com o número salvo, aparece o botão “Cobrar no WhatsApp” com a mensagem pronta — você confere e toca em enviar.</p>
   <label for="product">Produto</label><input id="product" required maxlength="160" placeholder="Produto vendido">
   <div class="row">
     <div><label for="amount">Valor total da venda (R$)</label><input id="amount" type="number" step="0.01" min="0" required inputmode="decimal"></div>

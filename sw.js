@@ -1,4 +1,4 @@
-const CACHE = 'boletos-push-v1';
+const CACHE = 'boletos-push-v2';
 const ASSETS = ['./', 'index.html', 'styles.css', 'config.js', 'domain.js', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -44,6 +44,11 @@ self.addEventListener('push', event => {
     renotify: true,
     data: { url: payload.data?.url || './' }
   };
+  // Ação opcional onde o navegador suporta (Android/Chrome). No iPhone ela é
+  // ignorada e o caminho principal continua: tocar na notificação abre a cobrança.
+  if (payload.data?.saleId && typeof Notification !== 'undefined' && Notification.maxActions > 0) {
+    options.actions = [{ action: 'cobrar', title: 'Abrir cobrança' }];
+  }
   event.waitUntil(self.registration.showNotification(title, options));
 });
 

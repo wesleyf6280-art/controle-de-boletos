@@ -1,4 +1,7 @@
-import { addMonthsClamped, moneyToCents, normalizeSales, splitCents } from './domain.js';
+import {
+  addMonthsClamped, formatBrazilianWhatsApp, maskBrazilianWhatsAppInput, moneyToCents,
+  normalizeBrazilianWhatsApp, normalizeSales, splitCents, whatsappChargeLink
+} from './domain.js';
 
 const $ = id => document.getElementById(id);
 const apiBase = String(window.BOLETOS_CONFIG?.apiBase || '').replace(/\/$/, '');
@@ -310,10 +313,22 @@ function preview() {
     `${commissions[2] !== commissions[0] ? ` (última ${money(commissions[2] / 100)})` : ''}.`;
 }
 ['amount', 'commission'].forEach(id => $(id).addEventListener('input', preview));
+$('whatsapp').addEventListener('input', event => {
+  event.target.value = maskBrazilianWhatsAppInput(event.target.value);
+  event.target.setCustomValidity('');
+});
 $('due').value = localToday();
 
 $('form').addEventListener('submit', event => {
   event.preventDefault();
+  let whatsapp;
+  try {
+    whatsapp = normalizeBrazilianWhatsApp($('whatsapp').value);
+  } catch (error) {
+    $('whatsapp').setCustomValidity(error.message);
+    $('whatsapp').reportValidity();
+    return;
+  }
   const amountCents = moneyToCents($('amount').value);
   const commissionCents = moneyToCents($('commission').value);
   const parts = splitCents(amountCents);
@@ -321,6 +336,7 @@ $('form').addEventListener('submit', event => {
   sales.unshift({
     id: crypto.randomUUID(),
     client: $('client').value.trim(),
+    whatsapp,
     product: $('product').value.trim(),
     amount: amountCents / 100,
     commission: commissionCents / 100,
@@ -364,6 +380,43 @@ document.querySelectorAll('.filters button').forEach(button => {
 });
 $('search').addEventListener('input', render);
 
+function daysUntil(dateStr, today) {
+  return Math.round((Date.parse(`${dateStr}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000);
+}
+
+// Botão de cobrança: abre o WhatsApp com a mensagem pronta; o envio é manual.
+function chargeButton(sale, installment, index, today) {
+  if (installment.paid) return '';
+  const link = whatsappChargeLink(sale, index, today);
+  if (!link) {
+    return `<button class="whats" type="button" disabled title="Cadastre o WhatsApp do cliente numa nova venda para cobrar por aqui">Cobrar no WhatsApp</button>`;
+  }
+  const urgent = daysUntil(installment.due, today) <= 2;
+  return `<a class="whats${urgent ? ' urgent' : ''}" href="${escapeHtml(link)}" target="_blank" rel="noopener">Cobrar no WhatsApp</a>`;
+}
+
+// Deep link da notificação (?cobrar=<venda>&parcela=<0-2>): abre já na parcela
+// vencendo, com o botão "Cobrar no WhatsApp" destacado para a dona confirmar o envio.
+const deepLinkParams = new URLSearchParams(location.search);
+const deepLink = deepLinkParams.get('cobrar')
+  ? { saleId: deepLinkParams.get('cobrar'), index: Number(deepLinkParams.get('parcela') || 0) }
+  : null;
+let deepLinkApplied = false;
+
+function applyDeepLink() {
+  if (!deepLink || deepLinkApplied) return;
+  const element = document.getElementById(`inst-${deepLink.saleId}-${deepLink.index}`);
+  if (!element) return; // venda ainda não sincronizou; tenta de novo após o sync
+  deepLinkApplied = true;
+  element.classList.add('highlight');
+  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const charge = element.querySelector('a.whats');
+  if (charge) {
+    charge.classList.add('urgent');
+    charge.focus({ preventScroll: true });
+  }
+}
+
 function render() {
   const today = localToday();
   let open = 0, late = 0, paid = 0, commission = 0, commissionPaid = 0;
@@ -387,7 +440,7 @@ function render() {
 
   const query = $('search').value.toLowerCase();
   const visible = sales.filter(sale => {
-    if (query && !`${sale.client} ${sale.product}`.toLowerCase().includes(query)) return false;
+    if (query && !`${sale.client} ${sale.product} ${sale.whatsapp || ''} ${formatBrazilianWhatsApp(sale.whatsapp)}`.toLowerCase().includes(query)) return false;
     if (filter === 'open') return sale.installments.some(item => !item.paid);
     if (filter === 'late') return sale.installments.some(item => !item.paid && item.due < today);
     if (filter === 'paid') return sale.installments.every(item => item.paid);
@@ -398,24 +451,29 @@ function render() {
     <article class="sale">
       <div class="row">
         <div style="flex:3"><h3>${escapeHtml(sale.client)}</h3>
-        <div class="sub">${escapeHtml(sale.product)} · ${money(sale.amount)} · comissão ${money(sale.commission)}</div></div>
+        <div class="sub">${escapeHtml(sale.product)} · ${money(sale.amount)} · comissão ${money(sale.commission)}<br>
+        ${sale.whatsapp ? `WhatsApp ${escapeHtml(formatBrazilianWhatsApp(sale.whatsapp))}` : 'Sem WhatsApp cadastrado — cadastre o número numa nova venda para cobrar por aqui.'}</div></div>
         <button class="danger" type="button" onclick="removeSale('${escapeHtml(sale.id)}')">Excluir</button>
       </div>
       ${sale.installments.map((installment, index) => `
-        <div class="inst">
+        <div class="inst${!installment.paid && daysUntil(installment.due, today) <= 2 ? ' due-soon' : ''}" id="inst-${escapeHtml(sale.id)}-${index}">
           <div><b>${index + 1}ª parcela · ${money(installment.value)}</b>
           <small>Vence ${fmtDate(installment.due)} · comissão ${money(installment.commission)}${installment.paid && installment.paidAt ? ` · paga em ${fmtDate(installment.paidAt)}` : ''}</small>
-          ${installment.paid ? '<span class="paid">Paga</span>' : installment.due < today ? '<span class="late">Atrasada</span>' : '<span>Em aberto</span>'}</div>
-          <button class="${installment.paid ? 'ghost' : 'primary inline'}" type="button"
-            onclick="toggleInstallment('${escapeHtml(sale.id)}',${index})">${installment.paid ? 'Desfazer' : 'Marcar paga'}</button>
+          ${installment.paid ? '<span class="paid">Paga</span>' : installment.due < today ? '<span class="late">Atrasada</span>' : daysUntil(installment.due, today) <= 2 ? '<span class="late">Vence em breve</span>' : '<span>Em aberto</span>'}</div>
+          <div class="inst-actions">
+            ${chargeButton(sale, installment, index, today)}
+            <button class="${installment.paid ? 'ghost' : 'primary inline'}" type="button"
+              onclick="toggleInstallment('${escapeHtml(sale.id)}',${index})">${installment.paid ? 'Desfazer' : 'Marcar paga'}</button>
+          </div>
         </div>`).join('')}
     </article>`).join('')
     : '<div class="empty">Nenhuma venda aqui ainda.<br>Cadastre a primeira acima. 💜</div>';
+  applyDeepLink();
 }
 
 $('exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify({
-    app: 'controle-de-boletos', version: 2, exportedAt: new Date().toISOString(), sales
+    app: 'controle-de-boletos', version: 3, exportedAt: new Date().toISOString(), sales
   }, null, 2)], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -455,6 +513,11 @@ $('installBtn').onclick = async () => {
 };
 window.addEventListener('online', syncNow);
 
+if (deepLink) {
+  filter = 'all';
+  $('search').value = '';
+  document.querySelectorAll('.filters button').forEach(item => item.classList.toggle('on', item.dataset.f === 'all'));
+}
 render();
 updateConnectionUi();
 if ('serviceWorker' in navigator) {
