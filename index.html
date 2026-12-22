@@ -61,6 +61,15 @@ button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:
 <button data-f="all" class="on">Todas</button><button data-f="open">Em aberto</button><button data-f="late">Atrasadas</button><button data-f="paid">Pagas</button>
 </div>
 <div id="list"></div>
+<section class="sale" style="margin-top:14px">
+<h3>Backup dos dados</h3>
+<p class="sub">Os dados ficam só neste celular. Salve um backup de vez em quando e guarde o arquivo em lugar seguro. Para trocar de celular, restaure o backup no aparelho novo.</p>
+<div class="row">
+<button class="ghost" id="exportBtn" type="button">Salvar backup</button>
+<button class="ghost" id="importBtn" type="button">Restaurar backup</button>
+</div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -107,6 +116,22 @@ function render(){
  </article>`).join(''):'<div class="empty">Nenhuma venda aqui ainda.<br>Cadastre a primeira acima. 💜</div>';
 }
 render();
+$('exportBtn').onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:'controle-de-boletos',version:1,exportedAt:new Date().toISOString(),sales},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='backup-boletos-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  const imported=Array.isArray(data)?data:data.sales;
+  const valid=Array.isArray(imported)&&imported.every(s=>s&&typeof s.client==='string'&&typeof s.product==='string'&&Number.isFinite(s.amount)&&Number.isFinite(s.commission)&&Array.isArray(s.installments)&&s.installments.length===3&&s.installments.every(i=>Number.isFinite(i.value)&&Number.isFinite(i.commission)&&typeof i.due==='string'));
+  if(!valid)throw new Error('invalid');
+  if(!confirm('Restaurar '+imported.length+' venda(s)? Isso substitui os dados atuais deste celular.'))return;
+  sales=imported;save();render();alert('Backup restaurado com sucesso. 💜');
+ }catch(_){alert('Esse arquivo não é um backup válido do Controle de Boletos. Nada foi alterado.');}});
 let deferred;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBox').style.display='block'});
 $('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;$('installBox').style.display='none'}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
