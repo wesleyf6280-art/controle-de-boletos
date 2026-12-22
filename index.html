@@ -1,34 +1,114 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6d28d9">
 <title>Controle de Boletos</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b6e4f">
-<link rel="icon" href="icon.svg">
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f5;color:#17201c}header{background:#0b6e4f;color:#fff;padding:20px}main{max-width:760px;margin:auto;padding:16px}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}input,button{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ccc;box-sizing:border-box}button{background:#0b6e4f;color:#fff;border:0;font-weight:700}.item{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #eee;padding:10px 0}.pago{opacity:.55;text-decoration:line-through}.vencido{color:#b00020;font-weight:700}small{color:#555}</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Boletos">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f5f3ff;color:#1e1b2e}
+header{background:linear-gradient(135deg,#6d28d9,#9333ea);color:#fff;padding:22px 18px calc(18px + env(safe-area-inset-top));border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.9}
+main{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:-6px 0 14px}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(80,40,160,.08)}
+.card small{color:#6b7280;display:block}.card b{font-size:20px}.red b{color:#dc2626}.green b{color:#059669}
+form,.sale{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(80,40,160,.08);margin-bottom:14px}
+label{font-size:13px;color:#4b5563;display:block;margin:10px 0 4px}
+input{width:100%;padding:12px;border:1px solid #ddd6fe;border-radius:12px;font-size:16px;background:#fff}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.primary{background:#7c3aed;color:#fff;width:100%;margin-top:14px}
+.ghost{background:#ede9fe;color:#6d28d9}.danger{background:#fee2e2;color:#b91c1c}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.filters{display:flex;gap:8px;margin:12px 0;overflow:auto}.filters button{white-space:nowrap;background:#fff;color:#6d28d9;border:1px solid #ddd6fe}
+.filters button.on{background:#7c3aed;color:#fff}
+.sale h3{margin:0}.sale .sub{color:#6b7280;font-size:13px}
+.inst{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #f3f0ff;padding:10px 0}
+.inst small{color:#6b7280;display:block}.late{color:#dc2626;font-weight:700}.paid{color:#059669;font-weight:700}
+.preview{background:#f5f3ff;border-radius:12px;padding:10px;margin-top:12px;font-size:14px}
+.empty{text-align:center;color:#6b7280;padding:28px}
+.install{display:none;background:#fff;border:2px dashed #c4b5fd;border-radius:16px;padding:14px;margin-bottom:14px}
+</style>
 </head>
 <body>
-<header><h1>🧾 Controle de Boletos</h1><p id="resumo"></p></header>
+<header><h1>💜 Controle de Boletos</h1><p>Vendas parceladas em 3x e suas comissões</p></header>
 <main>
-<section class="card"><h2>Novo boleto</h2>
-<input id="nome" placeholder="Descrição (ex.: Energia)">
-<input id="valor" type="number" step="0.01" min="0" placeholder="Valor (R$)">
-<input id="venc" type="date">
-<button onclick="adicionar()">Adicionar boleto</button></section>
-<section class="card"><h2>Meus boletos</h2><div id="lista"></div></section>
-<p><small>Os dados ficam salvos neste aparelho (localStorage). Instale pelo menu do navegador: “Adicionar à tela inicial”.</small></p>
+<div class="install" id="installBox"><b>Instalar no celular</b><p>Toque para deixar o app na tela inicial, igual aplicativo.</p><button class="primary" id="installBtn">Instalar aplicativo</button></div>
+<section class="cards">
+<div class="card"><small>A receber</small><b id="totalOpen">R$ 0,00</b></div>
+<div class="card red"><small>Atrasado</small><b id="totalLate">R$ 0,00</b></div>
+<div class="card green"><small>Já recebido</small><b id="totalPaid">R$ 0,00</b></div>
+<div class="card"><small>Comissão total</small><b id="totalComm">R$ 0,00</b><small id="commPaid"></small></div>
+</section>
+<form id="form">
+<h2 style="margin:0">Nova venda</h2>
+<label>Cliente</label><input id="client" required placeholder="Nome do cliente">
+<label>Produto</label><input id="product" required placeholder="Produto vendido">
+<div class="row"><div><label>Valor total da venda (R$)</label><input id="amount" type="number" step="0.01" min="0" required inputmode="decimal"></div>
+<div><label>Comissão total (R$)</label><input id="commission" type="number" step="0.01" min="0" required inputmode="decimal"></div></div>
+<label>Primeiro vencimento</label><input id="due" type="date" required>
+<div class="preview" id="preview">Preencha valor e comissão para ver as 3 parcelas.</div>
+<button class="primary">Salvar venda em 3x</button>
+</form>
+<input id="search" placeholder="Buscar cliente ou produto">
+<div class="filters">
+<button data-f="all" class="on">Todas</button><button data-f="open">Em aberto</button><button data-f="late">Atrasadas</button><button data-f="paid">Pagas</button>
+</div>
+<div id="list"></div>
 </main>
 <script>
-let boletos=JSON.parse(localStorage.getItem('boletos')||'[]');
-const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function salvar(){localStorage.setItem('boletos',JSON.stringify(boletos));render()}
-function adicionar(){const n=nome.value.trim(),v=parseFloat(valor.value),d=venc.value;if(!n||!(v>0)||!d){alert('Preencha descrição, valor e vencimento.');return}boletos.push({id:Date.now(),n,v,d,pago:false});nome.value=valor.value=venc.value='';salvar()}
-function alternar(id){const b=boletos.find(x=>x.id==id);b.pago=!b.pago;salvar()}
-function excluir(id){boletos=boletos.filter(x=>x.id!=id);salvar()}
-function render(){const hoje=new Date().toISOString().slice(0,10);boletos.sort((a,b)=>a.d.localeCompare(b.d));const aberto=boletos.filter(b=>!b.pago).reduce((s,b)=>s+b.v,0);resumo.textContent='Total em aberto: '+fmt(aberto)+' • '+boletos.filter(b=>!b.pago).length+' boleto(s) pendente(s)';lista.innerHTML=boletos.length?boletos.map(b=>`<div class="item ${b.pago?'pago':''}"><div><b>${b.n}</b><br>${fmt(b.v)}<br><small class="${!b.pago&&b.d<hoje?'vencido':''}">Vence em ${b.d.split('-').reverse().join('/')}${!b.pago&&b.d<hoje?' (vencido)':''}</small></div><div><button onclick="alternar(${b.id})">${b.pago?'Reabrir':'Marcar pago'}</button><button onclick="excluir(${b.id})" style="background:#b00020">Excluir</button></div></div>`).join(''):'<p>Nenhum boleto cadastrado.</p>'}
+const $=id=>document.getElementById(id);
+const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let sales=JSON.parse(localStorage.getItem('boletos-sales')||'[]');
+let filter='all';
+const save=()=>localStorage.setItem('boletos-sales',JSON.stringify(sales));
+function split(total){const c=Math.round(total*100);const a=Math.floor(c/3);return [a/100,a/100,(c-2*a)/100]}
+function addMonths(dateStr,n){const d=new Date(dateStr+'T12:00:00');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,10)}
+function fmtDate(s){return new Date(s+'T12:00:00').toLocaleDateString('pt-BR')}
+function preview(){const a=parseFloat($('amount').value)||0,c=parseFloat($('commission').value)||0;
+ if(a>0){const p=split(a),pc=split(c);$('preview').innerHTML=`3 parcelas de <b>${money(p[0])}</b>${p[2]!==p[0]?' (última '+money(p[2])+')':''}<br>Você ganha <b>${money(c)}</b> de comissão no total — ${money(pc[0])} por parcela${pc[2]!==pc[0]?' (última '+money(pc[2])+')':''}.`}}
+['amount','commission'].forEach(id=>$(id).addEventListener('input',preview));
+$('due').value=new Date().toISOString().slice(0,10);
+$('form').addEventListener('submit',e=>{e.preventDefault();
+ const amount=parseFloat($('amount').value),commission=parseFloat($('commission').value);
+ const parts=split(amount),comms=split(commission);
+ sales.unshift({id:Date.now(),client:$('client').value.trim(),product:$('product').value.trim(),amount,commission,
+  installments:parts.map((v,i)=>({value:v,commission:comms[i],due:addMonths($('due').value,i),paid:false,paidAt:null}))});
+ save();e.target.reset();$('due').value=new Date().toISOString().slice(0,10);preview();render();});
+function toggle(sid,idx){const s=sales.find(x=>x.id===sid);const i=s.installments[idx];i.paid=!i.paid;i.paidAt=i.paid?new Date().toISOString().slice(0,10):null;save();render()}
+function removeSale(sid){if(confirm('Excluir esta venda?')){sales=sales.filter(x=>x.id!==sid);save();render()}}
+document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('search').addEventListener('input',render);
+function render(){
+ const today=new Date().toISOString().slice(0,10);let open=0,late=0,paid=0,comm=0,commPaid=0;
+ sales.forEach(s=>{comm+=s.commission;s.installments.forEach(i=>{if(i.paid){paid+=i.value;commPaid+=i.commission}else{open+=i.value;if(i.due<today)late+=i.value}})});
+ $('totalOpen').textContent=money(open);$('totalLate').textContent=money(late);$('totalPaid').textContent=money(paid);
+ $('totalComm').textContent=money(comm);$('commPaid').textContent='já garantida: '+money(commPaid);
+ const q=$('search').value.toLowerCase();
+ const visible=sales.filter(s=>{
+   if(q&&!(s.client+' '+s.product).toLowerCase().includes(q))return false;
+   if(filter==='open')return s.installments.some(i=>!i.paid);
+   if(filter==='late')return s.installments.some(i=>!i.paid&&i.due<today);
+   if(filter==='paid')return s.installments.every(i=>i.paid);
+   return true;});
+ $('list').innerHTML=visible.length?visible.map(s=>`<article class="sale">
+  <div class="row"><div style="flex:3"><h3>${s.client}</h3><div class="sub">${s.product} · ${money(s.amount)} · comissão ${money(s.commission)}</div></div>
+  <button class="danger" onclick="removeSale(${s.id})">Excluir</button></div>
+  ${s.installments.map((i,idx)=>`<div class="inst"><div><b>${idx+1}ª parcela · ${money(i.value)}</b>
+   <small>Vence ${fmtDate(i.due)} · comissão ${money(i.commission)}${i.paid?' · paga em '+fmtDate(i.paidAt):''}</small>
+   ${i.paid?'<span class="paid">Paga</span>':(i.due<today?'<span class="late">Atrasada</span>':'<span>Em aberto</span>')}</div>
+   <button class="${i.paid?'ghost':'primary'}" style="width:auto;margin:0" onclick="toggle(${s.id},${idx})">${i.paid?'Desfazer':'Marcar paga'}</button></div>`).join('')}
+ </article>`).join(''):'<div class="empty">Nenhuma venda aqui ainda.<br>Cadastre a primeira acima. 💜</div>';
+}
 render();
+let deferred;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBox').style.display='block'});
+$('installBtn').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;$('installBox').style.display='none'}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
