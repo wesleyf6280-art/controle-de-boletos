@@ -1,0 +1,11 @@
+{
+  "name": "Controle de Boletos",
+  "short_name": "Boletos",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b6e4f",
+  "lang": "pt-BR",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
