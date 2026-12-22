@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f5f3ff;color:#1e1b2e}
+header{background:linear-gradient(135deg,#6d28d9,#9333ea);color:#fff;padding:22px 18px calc(18px + env(safe-area-inset-top));border-radius:0 0 24px 24px}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:760px;margin:0 auto;padding:16px 14px 90px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.card,.panel,form,.sale{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(80,40,160,.08);margin-bottom:14px}
+.card{padding:14px}.card small{color:#6b7280;display:block}.card b{font-size:20px}.red b{color:#dc2626}.green b{color:#059669}
+h2,h3{margin:0 0 8px}.sub{color:#6b7280;font-size:13px;line-height:1.45}
+label{font-size:13px;color:#4b5563;display:block;margin:10px 0 4px}
+input{width:100%;padding:12px;border:1px solid #ddd6fe;border-radius:12px;font-size:16px;background:#fff;color:#1e1b2e}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:650;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:#7c3aed;color:#fff;width:100%;margin-top:14px}.primary.inline{width:auto;margin-top:0}
+.ghost{background:#ede9fe;color:#6d28d9}.danger{background:#fee2e2;color:#b91c1c}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .inline{flex:0 0 auto}
+.filters{display:flex;gap:8px;margin:12px 0;overflow:auto}.filters button{white-space:nowrap;background:#fff;color:#6d28d9;border:1px solid #ddd6fe}
+.filters button.on{background:#7c3aed;color:#fff}
+.sale h3{margin:0}.inst{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #f3f0ff;padding:10px 0}
+.inst small{color:#6b7280;display:block;margin:3px 0}.late{color:#dc2626;font-weight:700}.paid{color:#059669;font-weight:700}
+.preview{background:#f5f3ff;border-radius:12px;padding:10px;margin-top:12px;font-size:14px;line-height:1.45}
+.empty{text-align:center;color:#6b7280;padding:28px}.install{border:2px dashed #c4b5fd}
+#syncStatus{font-weight:650;color:#4c1d95}
+@media(max-width:430px){.cards{grid-template-columns:1fr 1fr}.card b{font-size:17px}.inst{align-items:flex-start}.inst button{flex:0 0 auto}}

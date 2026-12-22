@@ -1,15 +1,1 @@
-{
-  "name": "Controle de Boletos de Vendas",
-  "short_name": "Boletos",
-  "description": "Controle de boletos de vendas parceladas em 3x e comissões",
-  "lang": "pt-BR",
-  "start_url": ".",
-  "scope": ".",
-  "display": "standalone",
-  "background_color": "#f5f3ff",
-  "theme_color": "#6d28d9",
-  "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
-  ]
-}
+{"background_color":"#f5f3ff","description":"Controle de boletos de vendas parceladas em 3x, comissões e avisos de vencimento","display":"standalone","icons":[{"purpose":"any maskable","sizes":"192x192","src":"icon-192.png","type":"image/png"},{"purpose":"any maskable","sizes":"512x512","src":"icon-512.png","type":"image/png"}],"lang":"pt-BR","name":"Controle de Boletos de Vendas","scope":".","short_name":"Boletos","start_url":".","theme_color":"#6d28d9"}
